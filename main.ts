@@ -23,15 +23,30 @@ function render(name: string, parts: typeof introduction): string {
 }
 
 function checkJoke(text: string): void {
-  if (!text.includes("Ctrl+Alt+Deer"))
-    throw new Error("the chord must spell Ctrl+Alt+Deer");
-  if (!/Rudolph crashes\.$/.test(text))
-    throw new Error("punchline must land on Rudolph crashing");
+  // The joke only works if the chord, the owner, and the crash trigger all
+  // survive rendering, so each beat is pinned down before anything is written.
+  const requiredBeats = [
+    "Meet Ctrl+Alt+Deer,",
+    "Santa's backup reindeer:",
+    "press only when Rudolph crashes.",
+  ] as const;
+  for (const beat of requiredBeats) {
+    if (!text.includes(beat))
+      throw new Error(`entry is missing its beat: ${beat}`);
+  }
+  if (text.length === 0) throw new Error("entry is empty");
   if (text.length > CHAR_BUDGET)
     throw new Error(`entry is ${text.length} chars, gate is ${CHAR_BUDGET}`);
-  if (text.trim() !== text || /[\r\n]| {2}/.test(text))
+  // One clean line: no padding, tabs, line breaks, or doubled spaces, and
+  // printable ASCII only so the entry renders identically everywhere.
+  if (text.trim() !== text || /[\t\r\n]| {2}/.test(text))
     throw new Error("entry must be one clean, unpadded line");
-  if (text.length === 0) throw new Error("entry is empty");
+  if (!/^[\x20-\x7e]+$/.test(text))
+    throw new Error("entry must be printable ASCII");
+  // Exactly one sentence-ending period, at the very end: a stray period
+  // earlier would split the setup from the punchline.
+  if (!text.endsWith(".") || text.indexOf(".") !== text.length - 1)
+    throw new Error("entry must be a single sentence ending in a period");
 }
 
 const line = render(reindeerName, introduction);
